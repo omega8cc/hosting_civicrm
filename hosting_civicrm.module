@@ -127,9 +127,10 @@ function hosting_civicrm_node_update_or_insert($node) {
     $sitekey = $node->civicrm_sitekey;
 
     if (empty($sitekey)) {
-      global $base_url;
-      // Adapted from civicrm/install/civicrm.php
-      $sitekey = md5(rand() . mt_rand() . rand() . uniqid('', TRUE) . $base_url);
+      // 32 hex characters, as before, but from the system's secure random
+      // source through Drupal's own drupal_random_bytes(): rand(), mt_rand()
+      // and uniqid() are not meant for secrets.
+      $sitekey = bin2hex(drupal_random_bytes(16));
     }
 
     db_query('UPDATE {hosting_site} SET civicrm_sitekey = :sitekey WHERE nid = :nid', array(':sitekey' => $sitekey, ':nid' => $node->nid));
