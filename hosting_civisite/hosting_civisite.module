@@ -144,7 +144,7 @@ function hosting_civisite_wildcard_load($arg) {
  * go to the site front page if the link has expired.
  */
 function _hosting_civisite_goto_link($node) {
-  $cache = cache_get("hosting:civisite:" . $node->nid . ":login_link");
+  $cache = hosting_civisite_login_store()->get("hosting:civisite:" . $node->nid . ":login_link");
   if (user_access('create login-reset task') && $cache && (REQUEST_TIME < $cache->data['expire'])) {
     $title = t("Log in to !url", array('!url' => $node->title));
   }
@@ -165,6 +165,21 @@ function theme_hosting_civisite_goto_link($variables) {
 }
 
 /**
+ * The store of the one-time login links the site page offers.
+ *
+ * A link signs in as the site's admin, so it is kept in the panel's own
+ * database table. The cache the panel is configured with can be a Valkey or
+ * Redis store that every site on the server reaches with the same password.
+ */
+function hosting_civisite_login_store() {
+  static $store;
+  if (!isset($store)) {
+    $store = new DrupalDatabaseCache('cache');
+  }
+  return $store;
+}
+
+/**
  * Menu callback to go to your site.
  *
  * This needs to be a callback because the link is only going to work once,
@@ -173,10 +188,10 @@ function theme_hosting_civisite_goto_link($variables) {
  */
 function hosting_civisite_goto($node) {
   $cid = "hosting:civisite:" . $node->nid . ":login_link";
-  $cache = cache_get($cid);
+  $cache = hosting_civisite_login_store()->get($cid);
   if (user_access('create login-reset task') && is_object($cache) && (REQUEST_TIME < $cache->data['expire'])) {
     $theurl = $cache->data['link'];
-    cache_clear_all($cid, 'cache');
+    hosting_civisite_login_store()->clear($cid);
   }
   else {
     $theurl = _hosting_civisite_url($node);

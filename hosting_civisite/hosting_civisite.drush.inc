@@ -309,7 +309,16 @@ function hosting_civisite_post_hosting_login_reset_task($task, $data) {
         'expire' => strtotime("+24 hours"),
         'link' => $context['login_link'],
       );
-      cache_set('hosting:civisite:' . $task->ref->nid . ':login_link', $cache, 'cache', $cache['expire'] );
+      $cid = 'hosting:civisite:' . $task->ref->nid . ':login_link';
+      // A link an older panel kept in the shared cache; cleared before the
+      // write, which it would delete where the configured cache is this table.
+      cache_clear_all($cid, 'cache');
+      hosting_civisite_login_store()->set($cid, $cache, $cache['expire']);
+      db_delete('cache')
+        ->condition('cid', db_like('hosting:civisite:') . '%', 'LIKE')
+        ->condition('expire', CACHE_PERMANENT, '<>')
+        ->condition('expire', REQUEST_TIME, '<')
+        ->execute();
     }
   }
 }
