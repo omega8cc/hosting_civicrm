@@ -111,8 +111,9 @@ function hosting_civicrm_cron_node_load($nodes, $types) {
       // from the database.
       $result = db_query('SELECT civicrm_cron_interval FROM {hosting_site} WHERE nid = :nid', array(':nid' => $node->nid))->fetchField();
 
-      // If no specific cron interval was set for this site, use the default.
-      $node->civicrm_cron_interval = $result ? $result : variable_get('hosting_civicrm_cron_default_interval', 3600);
+      // "Default" stays what it is: the node is saved with what it holds here,
+      // and the default interval in its place would be kept as the site's own.
+      $node->civicrm_cron_interval = $result ? $result : HOSTING_CIVICRM_CRON_SITE_DEFAULT;
     }
   }
 }
@@ -125,7 +126,9 @@ function hosting_civicrm_cron_node_view($node, $view_mode, $langcode) {
     return;
   }
 
-  $cron_text = $node->civicrm_cron_interval == HOSTING_CIVICRM_CRON_SITE_DISABLED ? t('Disabled') : t('Every !interval', array('!interval' => format_interval($node->civicrm_cron_interval)));
+  // Used until the site has an interval of its own.
+  $interval = $node->civicrm_cron_interval ? $node->civicrm_cron_interval : variable_get('hosting_civicrm_cron_default_interval', 3600);
+  $cron_text = $interval == HOSTING_CIVICRM_CRON_SITE_DISABLED ? t('Disabled') : t('Every !interval', array('!interval' => format_interval($interval)));
   $cron_text .= '<br />' . t('(Last run: !interval)', array('!interval' => hosting_format_interval($node->last_civicrm_cron)));
 
   $node->content['info']['last_civicrm_cron'] = array(
